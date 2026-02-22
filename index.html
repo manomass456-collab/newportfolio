@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dinesh G | Data & Systems Architect</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #030305;
+            --text-primary: #e0e0e0;
+            --accent-cyan: #00f3ff;
+            --accent-purple: #bd00ff;
+            --glass: rgba(10, 10, 15, 0.6);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Courier New', monospace; cursor: none; }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* --- Custom Hacker Cursor --- */
+        #custom-cursor {
+            position: fixed; top: 0; left: 0;
+            width: 30px; height: 30px;
+            border: 1px solid var(--accent-cyan);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10000;
+            transform: translate(-50%, -50%);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+            mix-blend-mode: difference;
+        }
+        #custom-cursor::after {
+            content: ''; position: absolute; top: 50%; left: 50%;
+            width: 4px; height: 4px; background: var(--accent-purple);
+            border-radius: 50%; transform: translate(-50%, -50%);
+        }
+
+        /* --- 3D Canvas Background --- */
+        #webgl-container {
+            position: fixed; top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: -2;
+        }
+
+        /* CRT Scanline Overlay */
+        .scanlines {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 3px 100%;
+            z-index: -1; pointer-events: none; opacity: 0.6;
+        }
+
+        /* --- Bootup Screen --- */
+        #boot-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #000; z-index: 9999; display: flex;
+            flex-direction: column; justify-content: center; padding: 50px;
+        }
+        .boot-text { color: #0f0; font-size: 1.2rem; margin-bottom: 10px; opacity: 0; }
+
+        /* --- Scene Layouts --- */
+        section {
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            padding: 2rem; position: relative;
+        }
+
+        h1 { font-size: 5vw; text-align: center; text-transform: uppercase; letter-spacing: 10px; text-shadow: 0 0 20px var(--accent-cyan); }
+        h2 { font-size: 3rem; color: var(--accent-purple); text-shadow: 0 0 10px var(--accent-purple); margin-bottom: 2rem; }
+        
+        .glass-panel {
+            background: var(--glass);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 40px; border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            max-width: 800px; width: 90%;
+        }
+
+        /* --- 3D Interactive Cards --- */
+        .card-container {
+            display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; perspective: 1000px;
+        }
+
+        .tech-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 100%);
+            border: 1px solid var(--accent-cyan);
+            padding: 30px; width: 320px; border-radius: 10px;
+            backdrop-filter: blur(5px);
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease, box-shadow 0.3s;
+        }
+
+        .tech-card:hover {
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.4);
+        }
+
+        .tech-card h3 { 
+            color: var(--accent-purple); margin-bottom: 15px; font-size: 1.5rem; 
+            transform: translateZ(30px); /* 3D pop effect */
+        }
+        .tech-card p { transform: translateZ(20px); color: #ccc; line-height: 1.5;}
+
+        /* --- Tech Tags --- */
+        .tech-tags span {
+            display: inline-block; padding: 5px 10px; margin: 5px;
+            border: 1px solid var(--accent-purple); color: var(--accent-cyan);
+            font-size: 0.9rem; background: rgba(189, 0, 255, 0.1);
+        }
+
+        /* --- Contact Button --- */
+        .cta-btn {
+            margin-top: 40px; padding: 20px 50px; font-size: 1.5rem;
+            background: transparent; color: var(--accent-cyan);
+            border: 2px solid var(--accent-cyan);
+            text-transform: uppercase; font-weight: bold; text-decoration: none;
+            position: relative; overflow: hidden; transition: 0.3s;
+        }
+        .cta-btn::before {
+            content: ''; position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%; background: var(--accent-cyan);
+            transition: 0.3s; z-index: -1;
+        }
+        .cta-btn:hover::before { left: 0; }
+        .cta-btn:hover { color: #000; box-shadow: 0 0 40px var(--accent-cyan); }
+
+        /* Floating elements */
+        .float { animation: float 6s ease-in-out infinite; }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-20px); } 100% { transform: translateY(0px); } }
+
+    </style>
+</head>
+<body>
+
+    <div id="custom-cursor"></div>
+    <div class="scanlines"></div>
+    <canvas id="webgl-container"></canvas>
+
+    <div id="boot-screen">
+        <div class="boot-text" id="bt1">> INITIALIZING SYSTEM ARCHITECTURE...</div>
+        <div class="boot-text" id="bt2">> LOADING NEURAL NETWORK WEIGHTS...</div>
+        <div class="boot-text" id="bt3">> CONNECTING TO NIT TRICHY DATABASES...</div>
+        <div class="boot-text" id="bt4">> ACCESS GRANTED. WELCOME, USER.</div>
+    </div>
+
+    <section id="scene1">
+        <h1 class="float">DINESH G</h1>
+        <p style="font-size: 1.5rem; color: #fff; letter-spacing: 3px; margin-top: 20px;">SYSTEM ARCHITECT | DATA ENGINEER | INNOVATOR</p>
+        <div style="margin-top: 40px; border: 1px solid var(--accent-purple); padding: 10px 20px; color: var(--accent-purple);">
+            SCROLL TO DECRYPT DATABANKS ↓
+        </div>
+    </section>
+
+    <section id="scene2">
+        <div class="glass-panel">
+            <h2>01. FOUNDATION MATRIX</h2>
+            <p style="color: var(--accent-cyan); font-size: 1.2rem; margin-bottom: 20px;">> LOCATION: NIT TRICHY [2022-2026]</p>
+            <p>> DEGREE: Bachelor of Technology in EEE</p>
+            <br>
+            <p>> CORE MODULES LOADED:</p>
+            <div class="tech-tags" style="margin-top: 15px;">
+                <span>Data Structures</span>
+                <span>Algorithms</span>
+                <span>Machine Learning</span>
+                <span>Distributed Systems</span>
+                <span>Databases</span>
+            </div>
+            <br>
+            <p style="color: yellow;">> EXTRACURRICULAR: DevOps Coordinator @ Currents, NSS Volunteer</p>
+        </div>
+    </section>
+
+    <section id="scene3">
+        <h2 style="text-shadow: 0 0 15px var(--accent-cyan); color: var(--accent-cyan);">MY PROJECTS</h2>
+        <div class="card-container">
+            <div class="tech-card">
+                <h3>AI Resume Analyzer</h3>
+                <p>AI-powered screening system utilizing NLP and Machine Learning. Implemented TF-IDF feature extraction to evaluate candidate-job fit and calculate ATS scores.</p>
+                <div class="tech-tags" style="margin-top:15px;">
+                    <span>Python</span><span>NLP</span><span>TF-IDF</span>
+                </div>
+            </div>
+            <div class="tech-card">
+                <h3>Agri-Tech Predictor</h3>
+                <p>Machine learning model (XGBoost & Random Forest) analyzing soil, weather, and geospatial data to recommend optimal crop rotation and predict yields.</p>
+                <div class="tech-tags" style="margin-top:15px;">
+                    <span>XGBoost</span><span>Data Preprocessing</span>
+                </div>
+            </div>
+            <div class="tech-card">
+                <h3>Legal AI Agent</h3>
+                <p>Intelligent constitutional law chatbot. Interprets complex legal texts, answers user queries, and analyzes case laws to democratize legal access.</p>
+                <div class="tech-tags" style="margin-top:15px;">
+                    <span>GenAI</span><span>NLP</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="scene4">
+        <div class="glass-panel">
+            <h2>03. REAL-WORLD DEPLOYMENT</h2>
+            <p style="color: var(--accent-cyan); font-size: 1.2rem;">> ROLE: SUMMER INTERN @ NIT TRICHY</p>
+            <p style="color: #aaa; margin-bottom: 20px;">> TIMELINE: 05/2025 - 06/2025</p>
+            
+            <ul style="list-style: square; padding-left: 20px; color: #ddd; line-height: 1.8;">
+                <li>Engineered a solar power forecasting system predicting short-term energy output for grid stability.</li>
+                <li>Implemented massive-scale data preprocessing and predictive modeling in Python/MATLAB.</li>
+                <li>Designed analytical workflows to assist energy storage scheduling and renewable integrations.</li>
+            </ul>
+            
+            <p style="margin-top: 30px; color: var(--accent-purple);">> ARSENAL ACQUIRED:</p>
+            <div class="tech-tags" style="margin-top: 10px;">
+                <span>FastAPI</span><span>Kafka</span><span>AWS</span><span>Docker</span><span>React.js</span><span>PostgreSQL</span>
+            </div>
+        </div>
+    </section>
+
+    <section id="scene5">
+        <h2 style="font-size: 4rem; text-align: center;">SYSTEM READY.</h2>
+        <p style="font-size: 1.2rem; color: #aaa; text-align: center;">The architecture is solid. The logic is flawless. Let's build the future.</p>
+        
+        <div style="margin-top: 40px; text-align: center; font-size: 1.5rem; color: var(--accent-cyan); letter-spacing: 2px;">
+            <p>dineshratha1407@email.com</p>
+            <p>+91-86104-09348</p>
+        </div>
+
+        <a href="mailto:dineshratha1407@email.com" class="cta-btn">ESTABLISH CONNECTION</a>
+    </section>
+
+    <script>
+        // --- Custom Cursor Logic ---
+        const cursor = document.getElementById('custom-cursor');
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+        document.querySelectorAll('a, .tech-card, .cta-btn').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                cursor.style.width = '60px'; cursor.style.height = '60px';
+                cursor.style.backgroundColor = 'rgba(0, 243, 255, 0.2)';
+            });
+            el.addEventListener('mouseleave', () => {
+                cursor.style.width = '30px'; cursor.style.height = '30px';
+                cursor.style.backgroundColor = 'transparent';
+            });
+        });
+
+        // --- 3D Card Hover Effect (Vanilla Tilt) ---
+        const cards = document.querySelectorAll('.tech-card');
+        cards.forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left; 
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                // Calculate rotation (max 15 degrees)
+                const rotateX = ((y - centerY) / centerY) * -15;
+                const rotateY = ((x - centerX) / centerX) * 15;
+                
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.05, 1.05, 1.05)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+            });
+        });
+
+        // --- Boot Sequence Animation ---
+        const tlBoot = gsap.timeline();
+        tlBoot.to("#bt1", { opacity: 1, duration: 0.3, delay: 0.5 })
+              .to("#bt2", { opacity: 1, duration: 0.3, delay: 0.5 })
+              .to("#bt3", { opacity: 1, duration: 0.3, delay: 0.5 })
+              .to("#bt4", { opacity: 1, duration: 0.3, delay: 0.5 })
+              .to("#boot-screen", { opacity: 0, duration: 1, delay: 0.5, onComplete: () => {
+                  document.getElementById('boot-screen').style.display = 'none';
+              }});
+
+        // --- GSAP Scroll Animations ---
+        gsap.registerPlugin(ScrollTrigger);
+
+        gsap.from("#scene2 .glass-panel", {
+            scrollTrigger: { trigger: "#scene2", start: "top 70%" },
+            y: 100, opacity: 0, duration: 1, ease: "power3.out"
+        });
+
+        gsap.from(".tech-card", {
+            scrollTrigger: { trigger: "#scene3", start: "top 60%" },
+            y: 150, opacity: 0, rotationX: 45, duration: 1, stagger: 0.2, ease: "back.out(1.7)"
+        });
+
+        gsap.from("#scene4 .glass-panel", {
+            scrollTrigger: { trigger: "#scene4", start: "top 70%" },
+            scale: 0.8, opacity: 0, duration: 1, ease: "power3.out"
+        });
+
+        // --- THREE.JS 3D Background ---
+        const canvas = document.getElementById('webgl-container');
+        const scene = new THREE.Scene();
+        
+        // Add Fog for depth
+        scene.fog = new THREE.FogExp2(0x030305, 0.02);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+
+        // 1. Central Data Core (Icosahedron Wireframe)
+        const coreGeometry = new THREE.IcosahedronGeometry(12, 1);
+        const coreMaterial = new THREE.MeshBasicMaterial({ 
+            color: 0xbd00ff, wireframe: true, transparent: true, opacity: 0.15 
+        });
+        const dataCore = new THREE.Mesh(coreGeometry, coreMaterial);
+        scene.add(dataCore);
+
+        // 2. Outer Ring (Torus)
+        const ringGeometry = new THREE.TorusGeometry(18, 0.5, 16, 100);
+        const ringMaterial = new THREE.MeshBasicMaterial({ 
+            color: 0x00f3ff, wireframe: true, transparent: true, opacity: 0.2 
+        });
+        const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+        ring.rotation.x = Math.PI / 2;
+        scene.add(ring);
+
+        // 3. Floating Data Particles
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 1500;
+        const posArray = new Float32Array(particlesCount * 3);
+        
+        for(let i = 0; i < particlesCount * 3; i++) {
+            // Spread particles over a wide area
+            posArray[i] = (Math.random() - 0.5) * 100;
+        }
+        
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const particlesMaterial = new THREE.PointsMaterial({
+            size: 0.15,
+            color: 0x00f3ff,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+        
+        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particlesMesh);
+
+        camera.position.z = 40;
+
+        // Mouse interaction for 3D Scene
+        let mouseX = 0; let mouseY = 0;
+        document.addEventListener('mousemove', (event) => {
+            mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        // Animation Loop
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+
+            // Rotate core and ring
+            dataCore.rotation.y += 0.002;
+            dataCore.rotation.x += 0.001;
+            ring.rotation.z -= 0.003;
+
+            // Wave effect on particles
+            particlesMesh.rotation.y = elapsedTime * 0.05;
+            
+            // Subtle camera movement based on mouse
+            camera.position.x += (mouseX * 5 - camera.position.x) * 0.05;
+            camera.position.y += (mouseY * 5 - camera.position.y) * 0.05;
+            camera.lookAt(scene.position);
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Tie camera Z-position to Scroll
+        window.addEventListener('scroll', () => {
+            const scrollY = window.scrollY;
+            // Move camera through the 3D space as you scroll down
+            camera.position.z = 40 - (scrollY * 0.015);
+            // Spin the core faster when scrolling
+            dataCore.rotation.y += 0.05;
+            ring.rotation.z -= 0.05;
+        });
+
+        // Handle Window Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
